@@ -9,12 +9,14 @@ import (
 	"time"
 )
 
+// структура очередей для хранения элементов и ожидающих клиентов
 type Queue struct {
 	items   []string
 	waiters []chan string
 }
 
 func main() {
+	// получаем порт для HTTP сервера из командной строки
 	port := flag.String("port", "80", "порт для HTTP сервера")
 	flag.Parse()
 
@@ -29,6 +31,7 @@ func main() {
 	}
 }
 
+// структура для обработки запросов к очередям
 type QueueHandler struct {
 	Queues map[string]*Queue
 	mu     sync.Mutex
@@ -38,6 +41,7 @@ func NewQueueHandler() *QueueHandler {
 	return &QueueHandler{Queues: make(map[string]*Queue)}
 }
 
+// метод для добавления элемента в очередь
 func (h *QueueHandler) Enqueue(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	item := r.URL.Query().Get("v")
@@ -66,6 +70,7 @@ func (h *QueueHandler) Enqueue(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// метод для удаления ожидающего клиента из очереди
 func (h *QueueHandler) removeWaiter(name string, target chan string) {
 	q, ok := h.Queues[name]
 	if !ok {
@@ -79,6 +84,7 @@ func (h *QueueHandler) removeWaiter(name string, target chan string) {
 	}
 }
 
+// метод для удаления элемента из очереди
 func (h *QueueHandler) Dequeue(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	timeoutRaw := r.URL.Query().Get("timeout")
