@@ -15,6 +15,19 @@ type Queue struct {
 	waiters []chan string
 }
 
+func (q *Queue) Add(item string) {
+	q.items = append(q.items, item)
+}
+
+func (q *Queue) Remove() (string, bool) {
+	if len(q.items) == 0 {
+		return "", false
+	}
+	item := q.items[0]
+	q.items = q.items[1:]
+	return item, true
+}
+
 func main() {
 	// получаем порт для HTTP сервера из командной строки
 	port := flag.String("port", "80", "порт для HTTP сервера")
@@ -64,7 +77,7 @@ func (h *QueueHandler) Enqueue(w http.ResponseWriter, r *http.Request) {
 		q.waiters = q.waiters[1:]
 		waiter <- item
 	} else {
-		q.items = append(q.items, item)
+		q.Add(item)
 	}
 
 	w.WriteHeader(http.StatusOK)
@@ -101,9 +114,7 @@ func (h *QueueHandler) Dequeue(w http.ResponseWriter, r *http.Request) {
 		h.Queues[name] = q
 	}
 
-	if len(q.items) > 0 {
-		item := q.items[0]
-		q.items = q.items[1:]
+	if item, ok := q.Remove(); ok {
 		h.mu.Unlock()
 		_, _ = w.Write([]byte(item))
 		return
